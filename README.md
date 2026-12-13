@@ -12,6 +12,7 @@ Rezervace se ukládají do Upstash Redis, e-maily odesílá Resend.
 - **Pacient** dostane potvrzení s `.ics` a odkazem na zrušení (`/zruseni?id=…`).
 - **Administrace** `/admin` (heslo): přehled po dnech, ruční zápis telefonických objednávek, zrušení, **aktuality** (text + od–do, volitelně „neordinuje se“ = zablokuje objednávání; zobrazí se jako lišta nahoře na hlavní stránce) a **blokování jednotlivých časů**.
 - **Google Kalendář → web:** web čte kalendář ordinace přes tajnou adresu iCal (`GCAL_ICS_URL`, `api/_lib/gcal.js`). Každá událost v něm zabere dané časy (událost do 15 minut jen termín, ve kterém začíná; celodenní celý den; událost označená „Volno“ nic). Zpoždění dává Google + 30 s mezipaměť webu. Opakování: denní a týdenní. Smazání události pacienta z webu rezervaci neruší.
+- **Import** (administrace → Převést rezervace): seznam ze starého systému, jeden pacient na řádek; zapíše se jako telefonická objednávka bez potvrzovacího e-mailu pacientovi, i za hranicí 6 týdnů.
 - Osobní údaje z rezervací se samy smažou 60 dní po termínu.
 
 ## Proměnné prostředí (Vercel → Settings → Environment Variables)
@@ -21,7 +22,8 @@ Rezervace se ukládají do Upstash Redis, e-maily odesílá Resend.
 | `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Upstash Redis (doplní se samy po připojení databáze přes Vercel Storage) |
 | `RESEND_API_KEY` | klíč z resend.com |
 | `MAIL_FROM` | odesílatel, např. `ORTOHAL Krnov <rezervace@ortopediekrnov.cz>` (doména musí být ověřená v Resendu) |
-| `CLINIC_EMAIL` | e-mail ordinace, kam chodí rezervace, eRecepty a zprávy |
+| `CLINIC_EMAIL` | e-mail ordinace, kam chodí rezervace (a eRecepty a zprávy, pokud není `FORMS_EMAIL`) |
+| `FORMS_EMAIL` | volitelně jiný e-mail pro eRecepty a kontaktní formulář (po spuštění domény info@ortopediekrnov.cz) |
 | `GCAL_ICS_URL` | tajná adresa iCal kalendáře ordinace (Nastavení kalendáře → Integrovat kalendář) |
 | `ADMIN_PASSWORD` | heslo do `/admin` |
 | `SESSION_SECRET` | dlouhý náhodný řetězec (podpisy přihlášení a odkazu na kalendář) |

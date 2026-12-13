@@ -1,15 +1,19 @@
 // Kontaktní formulář a žádost o eRecept → e-mail ordinaci (odpověď jde rovnou pacientovi).
 import { route, body, fail, clean, cleanText, email, phone, ip, limit } from "./_lib/http.js";
 import { send, rows, esc, clinicEmail } from "./_lib/mail.js";
+
 import { DOCTORS } from "./_lib/schedule.js";
 import { isDate, today } from "./_lib/time.js";
+
+// eRecepty a zprávy mohou chodit jinam než rezervace (FORMS_EMAIL), jinak na e-mail ordinace
+const formsEmail = () => (process.env.FORMS_EMAIL || "").trim() || clinicEmail();
 
 async function common(req) {
   const b = body(req);
   if (b.website) fail(400, "Formulář se nepodařilo odeslat.");
   await limit(`form:${ip(req)}`, 6, 3600);
   if (!b.consent) fail(400, "Potvrďte prosím souhlas se zpracováním údajů.");
-  if (!clinicEmail()) fail(503, "Formulář zatím není napojený. Napište nám prosím na info@ortopediekrnov.cz.");
+  if (!formsEmail()) fail(503, "Formulář zatím není napojený. Napište nám prosím na info@ortopediekrnov.cz.");
   const name = clean(b.name, 80);
   if (name.length < 3) fail(400, "Vyplňte prosím jméno.");
   return { b, name };
@@ -28,7 +32,7 @@ export default route({
     const msg = cleanText(b.message, 2000);
     if (msg.length < 5) fail(400, "Napište prosím zprávu.");
     return deliver({
-      to: clinicEmail(),
+      to: formsEmail(),
       replyTo: mail,
       subject: `Zpráva z webu: ${name}`,
       html: `<h2 style="margin:6px 0 4px;font-size:20px;color:#122870">Zpráva z webu</h2>
@@ -47,7 +51,7 @@ ${rows([["Jméno", esc(name)], ["E-mail", esc(mail)], ["Telefon", esc(tel)]])}
     if (drug.length < 3) fail(400, "Napište prosím název léku a dávkování.");
     const doctor = DOCTORS[b.doctor] || "";
     return deliver({
-      to: clinicEmail(),
+      to: formsEmail(),
       replyTo: mail || undefined,
       subject: `Žádost o eRecept: ${name}`,
       html: `<h2 style="margin:6px 0 4px;font-size:20px;color:#122870">Žádost o eRecept</h2>

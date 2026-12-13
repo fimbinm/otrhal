@@ -137,7 +137,7 @@ function detailRows(b, forClinic) {
   ]);
 }
 
-export async function notifyBooked(b, base) {
+export async function notifyBooked(b, base, { patient = true } = {}) {
   const clinic = clinicEmail();
   const jobs = [];
   if (clinic) {
@@ -150,7 +150,7 @@ ${detailRows(b, true)}${button(`${base}/admin`, "Otevřít přehled rezervací")
       attachments: attach(calendar([vevent(b, { forClinic: true })], "REQUEST"), "REQUEST", "rezervace.ics"),
     }));
   }
-  if (b.email) {
+  if (b.email && patient) {
     jobs.push(send({
       to: b.email,
       replyTo: clinic || undefined,

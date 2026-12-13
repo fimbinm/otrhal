@@ -58,7 +58,7 @@ export default route({
       name,
       phone: b.phone ? phone(b.phone) : "",
       email: email(b.email, false),
-    }, { manual: true, base: baseUrl(req) });
+    }, { manual: true, base: baseUrl(req), notifyPatient: !b.quiet }); // quiet = import ze starého systému bez potvrzení
     return { ok: true, id: booking.id };
   },
 

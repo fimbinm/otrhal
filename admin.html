@@ -127,6 +127,15 @@
     </div>
 
     <div class="card">
+      <h2>Převést rezervace</h2>
+      <small class="help">Pro pacienty objednané ve starém systému. Vložte seznam, jeden pacient na řádek, např. <em>12. 1. 2027 16:20 Jan Novák 777 123 456</em>. Datum, čas a jméno jsou povinné, telefon a e-mail ne. Pacientům se neposílá potvrzení, jen den předem připomínka (mají-li e-mail). Funguje i na termíny za hranicí 6 týdnů.</small>
+      <textarea id="impText" rows="6" style="width:100%; margin-top:12px; padding:8px 10px; border:1px solid var(--line-strong); border-radius:var(--r); font:14px/1.45 var(--body)" placeholder="12. 1. 2027 16:20 Jan Novák 777 123 456"></textarea>
+      <button class="btn btn-line" id="impCheck" style="width:100%; margin-top:10px">Zkontrolovat</button>
+      <div id="impOut" style="margin-top:12px; font-size:14px"></div>
+      <button class="btn btn-blue" id="impGo" style="width:100%; margin-top:10px" hidden>Zapsat</button>
+    </div>
+
+    <div class="card">
       <h2>Kalendář</h2>
       <small class="help">Ke každé rezervaci chodí na e-mail ordinace pozvánka, kterou Gmail/Google Kalendář sám zapíše. Pro jistotu můžete kalendář i odebírat – v Google Kalendáři: <em>Další kalendáře → + → Z adresy URL</em> a vložit tuto adresu (Google ji obnovuje cca každých několik hodin). Adresu nikomu nedávejte, obsahuje jména pacientů.</small>
       <div class="feed" style="margin-top:12px"><input id="feed" readonly><button class="x" id="copy" style="color:var(--blue)">Kopírovat</button></div>
@@ -134,6 +143,7 @@
   </div>
 </div>
 
+<script src="/js/import.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -274,6 +284,33 @@ $("blockForm").addEventListener("submit", async (e) => {
     await load();
   } catch (x) { note("bMsg", false, x.message); }
 });
+
+let impRows = [];
+const impLabel = (r) => `${r.date.split("-").reverse().join(". ")} ${r.time} · ${esc(r.name)}${r.phone ? " · " + esc(phone(r.phone.replace(/^(\d{9})$/, "+420$1"))) : ""}${r.email ? " · " + esc(r.email) : ""}`;
+$("impCheck").onclick = () => {
+  impRows = $("impText").value.split("\n").filter((l) => l.trim()).map((l) => parseImportLine(l, pragueToday()));
+  const ok = impRows.filter((r) => !r.error);
+  $("impOut").innerHTML = impRows.map((r) => r.error
+    ? `<div style="color:var(--red)">✗ ${esc(r.line)} – ${r.error}</div>`
+    : `<div>✓ ${impLabel(r)}</div>`).join("") || '<p class="empty">Seznam je prázdný.</p>';
+  $("impGo").hidden = !ok.length;
+  $("impGo").textContent = `Zapsat ${ok.length} ${ok.length === 1 ? "rezervaci" : ok.length < 5 ? "rezervace" : "rezervací"}`;
+};
+$("impGo").onclick = async () => {
+  const todo = impRows.filter((r) => !r.error);
+  $("impGo").disabled = true;
+  const lines = [];
+  let done = 0;
+  for (const r of todo) {
+    try { await api("add", { date: r.date, time: r.time, name: r.name, phone: r.phone, email: r.email, quiet: true }); done++; lines.push(`<div>✓ ${impLabel(r)}</div>`); }
+    catch (x) { lines.push(`<div style="color:var(--red)">✗ ${impLabel(r)} – ${esc(x.message)}</div>`); }
+    $("impOut").innerHTML = lines.join("") + `<p class="sub">Zapisuji ${lines.length} z ${todo.length}…</p>`;
+  }
+  $("impOut").innerHTML = `<p><b>Zapsáno ${done} z ${todo.length}.</b>${done < todo.length ? " Nezapsané řádky opravte a zkuste znovu." : ""}</p>` + lines.join("");
+  $("impGo").hidden = true; $("impGo").disabled = false;
+  if (done === todo.length) $("impText").value = "";
+  await load();
+};
 
 $("addForm").addEventListener("submit", async (e) => {
   e.preventDefault();

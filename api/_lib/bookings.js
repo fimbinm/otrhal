@@ -90,7 +90,7 @@ export async function availability() {
   });
 }
 
-export async function create(input, { manual = false, base = "" } = {}) {
+export async function create(input, { manual = false, base = "", notifyPatient = true } = {}) {
   const { date, time } = input;
   if (!isDate(date) || !slotsFor(date).includes(time)) fail(400, "Tento termín nelze rezervovat.");
   if (!manual) {
@@ -134,7 +134,7 @@ export async function create(input, { manual = false, base = "" } = {}) {
     ["EXPIRE", `t:${date}`, life],
     ["EXPIRE", `p:${date}`, life],
   ]);
-  await notifyBooked(booking, base);
+  await notifyBooked(booking, base, { patient: notifyPatient });
   return booking;
 }
 
