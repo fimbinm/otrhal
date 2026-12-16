@@ -122,6 +122,7 @@ export async function create(input, { manual = false, base = "", notifyPatient =
     name: input.name,
     phone: input.phone || "",
     email: input.email || "",
+    ...(manual && input.note ? { note: input.note } : {}), // poznámka jen z administrace, nikam se neposílá
     source: manual ? "ordinace" : "web",
     status: "active",
     seq: 0,

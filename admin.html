@@ -40,7 +40,8 @@
   .tag.red{background:var(--red-pale); color:#7D1D20}
   .x{background:none; border:1px solid var(--line-strong); color:var(--red); border-radius:var(--r); padding:6px 10px; cursor:pointer; font-size:13px; white-space:nowrap}
   .x:hover{border-color:var(--red)}
-  .empty{color:var(--ink-soft); font-style:italic; padding:8px 0}
+  .note{margin-top:4px; font-size:14px; color:var(--ink); background:#FFF6E0; padding:4px 8px; border-radius:2px; white-space:pre-wrap}
+ .empty{color:var(--ink-soft); font-style:italic; padding:8px 0}
   .warn{background:#FFF6E0; border-left:3px solid #D9A400; padding:12px 14px; font-size:14.5px; margin-bottom:18px}
   .feed{display:flex; gap:8px}
   .feed input{flex:1; min-width:0; font-size:13px; padding:8px; border:1px solid var(--line-strong); border-radius:var(--r)}
@@ -92,6 +93,8 @@
           <div class="field"><label for="a_phone">Telefon</label><input id="a_phone" name="phone" type="tel"></div>
         </div>
         <div class="field"><label for="a_email">E-mail (pošle se potvrzení)</label><input id="a_email" name="email" type="email"></div>
+        <div class="field"><label for="a_note">Poznámka (nepovinná)</label><textarea id="a_note" name="note" rows="2" maxlength="300" style="width:100%; resize:vertical"></textarea>
+          <small class="help">Vidí ji jen ordinace tady v přehledu. Do e-mailu ani do kalendáře se neposílá. Pište jen to nutné, bez diagnóz.</small></div>
         <button class="btn btn-blue" style="width:100%">Zapsat</button>
       </form>
     </div>
@@ -201,6 +204,7 @@ function render() {
         <td><b>${esc(b.name)}</b>
           ${b.source === "ordinace" ? '<span class="tag">tel.</span>' : ""}${b.status === "cancelled" ? `<span class="tag red">zrušil(a) ${esc(b.cancelledBy)}</span>` : ""}
           <div class="sub">${[b.phone && `<a href="tel:${esc(b.phone)}">${esc(phone(b.phone))}</a>`, b.email && esc(b.email)].filter(Boolean).join(" · ")}</div>
+          ${b.note ? `<div class="note">${esc(b.note)}</div>` : ""}
           </td>
         <td style="text-align:right">${b.status === "active" ? `<button class="x" data-cancel="${esc(b.id)}" data-email="${b.email ? 1 : ""}">Zrušit</button>` : ""}</td></tr>`).join("")}</table>`
       : `<p class="empty">Nikdo objednaný.</p>`);
