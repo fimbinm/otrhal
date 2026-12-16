@@ -141,6 +141,15 @@ export async function create(input, { manual = false, base = "", notifyPatient =
 
 export const get = (id) => (/^[\w-]{10,40}$/.test(String(id || "")) ? getJSON(`r:${id}`) : null);
 
+// poznámka ordinace k rezervaci (vidí ji jen administrace, nikam se neposílá)
+export async function setNote(id, note) {
+  const b = await get(id);
+  if (!b) fail(404, "Rezervace nebyla nalezena.");
+  if (note) b.note = note; else delete b.note;
+  await redis("SET", `r:${b.id}`, JSON.stringify(b), "KEEPTTL");
+  return b;
+}
+
 export async function cancel(id, { by = "pacient", notifyPatient = true } = {}) {
   const b = await get(id);
   if (!b) fail(404, "Rezervace nebyla nalezena. Možná už proběhla nebo byla smazána.");

@@ -1,6 +1,6 @@
 // Administrace pro ordinaci: přihlášení heslem (ADMIN_PASSWORD), přehled, ruční zápis, zrušení, aktuality, blokování časů.
 import { route, body, fail, clean, email, phone, ip, limit, baseUrl, sign, verify, same, cookies, setCookie } from "./_lib/http.js";
-import { create, cancel, listRange, notices, addNotice, removeNotice, pruneNotices, blockTimes, unblockTime, availability } from "./_lib/bookings.js";
+import { create, cancel, setNote, listRange, notices, addNotice, removeNotice, pruneNotices, blockTimes, unblockTime, availability } from "./_lib/bookings.js";
 import { clinicEmail } from "./_lib/mail.js";
 import { gcalStatus } from "./_lib/gcal.js";
 import { today, addDays, isDate } from "./_lib/time.js";
@@ -61,6 +61,13 @@ export default route({
       note: clean(b.note, 300),
     }, { manual: true, base: baseUrl(req), notifyPatient: !b.quiet }); // quiet = import ze starého systému bez potvrzení
     return { ok: true, id: booking.id };
+  },
+
+  "POST note": async (req) => {
+    await requireAdmin(req);
+    const b = body(req);
+    await setNote(clean(b.id, 40), clean(b.note, 300));
+    return { ok: true };
   },
 
   "POST cancel": async (req) => {

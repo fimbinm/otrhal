@@ -93,7 +93,7 @@
           <div class="field"><label for="a_phone">Telefon</label><input id="a_phone" name="phone" type="tel"></div>
         </div>
         <div class="field"><label for="a_email">E-mail (pošle se potvrzení)</label><input id="a_email" name="email" type="email"></div>
-        <div class="field"><label for="a_note">Poznámka (nepovinná)</label><textarea id="a_note" name="note" rows="2" maxlength="300" style="width:100%; resize:vertical"></textarea>
+        <div class="field"><label for="a_note">Poznámka (nepovinná)</label><textarea id="a_note" name="note" rows="2" maxlength="300" style="width:100%; resize:vertical" placeholder="např. kontrola, 1. vyšetření, rázová vlna"></textarea>
           <small class="help">Vidí ji jen ordinace tady v přehledu. Do e-mailu ani do kalendáře se neposílá. Pište jen to nutné, bez diagnóz.</small></div>
         <button class="btn btn-blue" style="width:100%">Zapsat</button>
       </form>
@@ -206,7 +206,7 @@ function render() {
           <div class="sub">${[b.phone && `<a href="tel:${esc(b.phone)}">${esc(phone(b.phone))}</a>`, b.email && esc(b.email)].filter(Boolean).join(" · ")}</div>
           ${b.note ? `<div class="note">${esc(b.note)}</div>` : ""}
           </td>
-        <td style="text-align:right">${b.status === "active" ? `<button class="x" data-cancel="${esc(b.id)}" data-email="${b.email ? 1 : ""}">Zrušit</button>` : ""}</td></tr>`).join("")}</table>`
+        <td style="text-align:right">${b.status === "active" ? `<button class="x" data-note="${esc(b.id)}" data-text="${esc(b.note || "")}" style="color:var(--blue)">Poznámka</button> <button class="x" data-cancel="${esc(b.id)}" data-email="${b.email ? 1 : ""}">Zrušit</button>` : ""}</td></tr>`).join("")}</table>`
       : `<p class="empty">Nikdo objednaný.</p>`);
   }).join("");
   $("list").innerHTML = html || '<p class="empty">V tomto období nejsou žádné ordinace pro objednané.</p>';
@@ -261,6 +261,13 @@ document.addEventListener("click", async (e) => {
     const notify = c.dataset.email ? confirm("Poslat pacientovi e-mail o zrušení?") : false;
     c.disabled = true;
     try { await api("cancel", { id: c.dataset.cancel, notify }); await load(); } catch (x) { alert(x.message); c.disabled = false; }
+  }
+  const pn = e.target.closest("[data-note]");
+  if (pn) {
+    const text = prompt("Poznámka k rezervaci (např. kontrola, 1. vyšetření, rázová vlna). Prázdné = smazat.", pn.dataset.text);
+    if (text === null) return;
+    pn.disabled = true;
+    try { await api("note", { id: pn.dataset.note, note: text }); await load(); } catch (x) { alert(x.message); pn.disabled = false; }
   }
   const n = e.target.closest("[data-notice]");
   if (n && confirm("Smazat tuto aktualitu z webu?")) { await api("notice-remove", { id: n.dataset.notice }); await load(); }
