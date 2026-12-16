@@ -1,5 +1,5 @@
 /* Převod seznamu ze starého rezervačního systému: jeden pacient na řádek.
-   Řádek musí obsahovat datum (12. 1. 2027 nebo 12.1.), čas (16:20) a jméno; telefon a e-mail jsou nepovinné. */
+   Řádek musí obsahovat datum (12. 1. 2027 nebo 12.1.), čas (16:15) a jméno; telefon a e-mail jsou nepovinné. */
 function parseImportLine(line, todayIso) {
   let s = " " + line.replace(/\t/g, " ") + " ";
   const out = { line: line.trim() };
