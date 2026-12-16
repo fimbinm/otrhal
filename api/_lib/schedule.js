@@ -15,7 +15,7 @@ export const BLOCKS = [
   { weekday: 2, doctor: "kocian", from: "12:30", to: "15:30" },
 ];
 
-export const SLOT_MIN = Number(process.env.SLOT_MINUTES) || 10;
+export const SLOT_MIN = Number(process.env.SLOT_MINUTES) || 15; // stejně jako ve starém systému ordinace
 export const HORIZON_DAYS = Number(process.env.BOOKING_DAYS_AHEAD) || 42;
 export const LEAD_MIN = 60; // online nejpozději hodinu před termínem
 
