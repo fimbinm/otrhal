@@ -187,8 +187,13 @@
       <small class="help">Na zablokované časy se nikdo nemůže objednat (např. porada, pozdější příchod). Odblokujete je v přehledu vlevo.</small>
       <div class="msg" id="bMsg" hidden></div>
       <form id="blockForm" style="margin-top:12px">
-        <div class="field"><label for="b_date">Den</label><select id="b_date" required></select></div>
-        <div class="row2">
+        <input type="hidden" id="b_date">
+        <div class="field"><label>Den <span id="bcalDay" style="text-transform:none;letter-spacing:0;color:var(--ink-soft)"></span></label>
+          <div class="cal-h"><button type="button" id="bcalPrev" aria-label="Předchozí měsíc">‹</button><b id="bcalMonth"></b><button type="button" id="bcalNext" aria-label="Další měsíc">›</button></div>
+          <div class="cal" id="bcal"></div>
+        </div>
+        <div id="bInfo"></div>
+        <div class="row2" id="bTimes">
           <div class="field"><label for="b_from">Od</label><select id="b_from" required></select></div>
           <div class="field"><label for="b_to">Do (včetně)</label><select id="b_to" required></select></div>
         </div>
@@ -295,45 +300,58 @@ function render() {
   $("noticeList").innerHTML = d.notices.map((n) =>
     `<li><span><b>${esc(n.text)}</b><br><span class="sub">${n.from === n.to ? short(n.from) : `${short(n.from)} – ${short(n.to)}`}${n.closed ? " · neordinuje se" : ""}</span></span><button class="x" data-notice="${esc(n.id)}">Smazat</button></li>`).join("") || '<li class="empty">Na webu teď žádná aktualita není.</li>';
 
-  const keepB = $("b_date").value;
-  $("b_date").innerHTML = d.days.filter((x) => !x.closed).map((x) => `<option value="${x.date}">${esc(pretty(x.date, { weekday: "short", day: "numeric", month: "numeric" }))} – ${esc(x.doctor.replace("MUDr. ", ""))}</option>`).join("");
-  if (keepB && [...$("b_date").options].some((o) => o.value === keepB)) $("b_date").value = keepB;
-  fillBlock();
+  if (!data.days.some((x) => x.date === $("b_date").value)) $("b_date").value = "";
+  blockCal.draw();
 
   if (!data.days.some((x) => x.date === $("a_date").value)) { $("a_date").value = ""; $("a_time").value = ""; }
-  drawCal();
+  addCal.draw();
 }
 
-// kalendář pro zápis pacienta (až rok dopředu)
-let calMonth = pragueToday().slice(0, 7);
+// měsíční kalendář (až rok dopředu) – pro zápis pacienta i pro blokování časů
 const monthAdd = (m, n) => { const [y, mo] = m.split("-").map(Number); const d = new Date(Date.UTC(y, mo - 1 + n, 1)); return d.toISOString().slice(0, 7); };
 const freeOf = (day) => day.slots.filter((s) => !s.busy); // v administraci jdou zapsat i časy, které jsou na webu už „pozdě“
-function drawCal() {
-  const days = Object.fromEntries(data.days.map((x) => [x.date, x]));
-  const first = pragueToday().slice(0, 7), last = data.days.length ? data.days[data.days.length - 1].date.slice(0, 7) : first;
-  if (calMonth < first) calMonth = first;
-  if (calMonth > last) calMonth = last;
-  $("calPrev").disabled = calMonth <= first;
-  $("calNext").disabled = calMonth >= last;
-  $("calMonth").textContent = new Date(calMonth + "-15T12:00:00").toLocaleDateString("cs-CZ", { month: "long", year: "numeric" });
-  const start = calMonth + "-01";
-  const lead = (new Date(start + "T12:00:00Z").getUTCDay() + 6) % 7;
-  const cells = ["Po", "Út", "St", "Čt", "Pá", "So", "Ne"].map((w) => `<div class="wd">${w}</div>`);
-  for (let i = 0; i < lead; i++) cells.push('<button type="button" class="empty" disabled></button>');
-  for (let d = start; d.slice(0, 7) === calMonth; d = addDays(d, 1)) {
-    const day = days[d];
-    const n = Number(d.slice(8));
-    const sel = d === $("a_date").value ? " sel" : "";
-    const now = d === pragueToday() ? " today" : "";
-    if (!day) { cells.push(`<button type="button" class="${now.trim()}" disabled>${n}</button>`); continue; }
-    const free = freeOf(day).length;
-    const cls = day.closed ? "shut" : free ? "ok" : "full";
-    const lbl = day.closed ? "zavřeno" : free ? `${free} volno` : "plno";
-    cells.push(`<button type="button" class="${cls}${sel}${now}" data-day="${d}" title="${esc(day.doctor)}">${n}<small>${lbl}</small></button>`);
+function makeCal(p, input, after) {
+  let month = pragueToday().slice(0, 7);
+  function draw() {
+    const days = Object.fromEntries(data.days.map((x) => [x.date, x]));
+    const first = pragueToday().slice(0, 7), last = data.days.length ? data.days[data.days.length - 1].date.slice(0, 7) : first;
+    if (month < first) month = first;
+    if (month > last) month = last;
+    $(p + "Prev").disabled = month <= first;
+    $(p + "Next").disabled = month >= last;
+    $(p + "Month").textContent = new Date(month + "-15T12:00:00").toLocaleDateString("cs-CZ", { month: "long", year: "numeric" });
+    const start = month + "-01";
+    const lead = (new Date(start + "T12:00:00Z").getUTCDay() + 6) % 7;
+    const cells = ["Po", "Út", "St", "Čt", "Pá", "So", "Ne"].map((w) => `<div class="wd">${w}</div>`);
+    for (let i = 0; i < lead; i++) cells.push('<button type="button" class="empty" disabled></button>');
+    for (let d = start; d.slice(0, 7) === month; d = addDays(d, 1)) {
+      const day = days[d];
+      const n = Number(d.slice(8));
+      const sel = d === $(input).value ? " sel" : "";
+      const now = d === pragueToday() ? " today" : "";
+      if (!day) { cells.push(`<button type="button" class="${now.trim()}" disabled>${n}</button>`); continue; }
+      const free = freeOf(day).length;
+      const cls = day.closed ? "shut" : free ? "ok" : "full";
+      const lbl = day.closed ? "zavřeno" : free ? `${free} volno` : "plno";
+      cells.push(`<button type="button" class="${cls}${sel}${now}" data-day="${d}" title="${esc(day.doctor)}">${n}<small>${lbl}</small></button>`);
+    }
+    $(p).innerHTML = cells.join("");
+    after();
   }
-  $("cal").innerHTML = cells.join("");
-  drawTimes();
+  $(p + "Prev").onclick = () => { month = monthAdd(month, -1); draw(); };
+  $(p + "Next").onclick = () => { month = monthAdd(month, 1); draw(); };
+  $(p).addEventListener("click", (e) => {
+    const b = e.target.closest("[data-day]");
+    if (!b) return;
+    const changed = b.dataset.day !== $(input).value;
+    $(input).value = b.dataset.day;
+    draw();
+    if (changed) after(true);
+  });
+  return { draw };
 }
+const addCal = makeCal("cal", "a_date", (changed) => { if (changed) { $("a_time").value = ""; } drawTimes(); });
+const blockCal = makeCal("bcal", "b_date", () => fillBlock());
 function drawTimes() {
   const date = $("a_date").value;
   const day = data.days.find((x) => x.date === date);
@@ -344,15 +362,6 @@ function drawTimes() {
   if (!free.length) { $("times").innerHTML = '<div class="nofree"><b>Žádný volný termín.</b> Tento den je už plně obsazený – vyberte prosím jiný den.</div>'; return; }
   $("times").innerHTML = `<div class="times">${free.map((s) => `<button type="button" data-time="${s.t}" class="${s.t === $("a_time").value ? "sel" : ""}">${s.t}</button>`).join("")}</div>`;
 }
-$("calPrev").onclick = () => { calMonth = monthAdd(calMonth, -1); drawCal(); };
-$("calNext").onclick = () => { calMonth = monthAdd(calMonth, 1); drawCal(); };
-$("cal").addEventListener("click", (e) => {
-  const b = e.target.closest("[data-day]");
-  if (!b) return;
-  if (b.dataset.day !== $("a_date").value) $("a_time").value = "";
-  $("a_date").value = b.dataset.day;
-  drawCal();
-});
 $("times").addEventListener("click", (e) => {
   const b = e.target.closest("[data-time]");
   if (!b) return;
@@ -404,12 +413,20 @@ $("moneyForm").addEventListener("submit", async (e) => {
 
 function fillBlock() {
   const day = data.days.find((x) => x.date === $("b_date").value);
-  const opts = day ? day.slots.filter((s) => !s.busy).map((s) => `<option>${s.t}</option>`).join("") : "";
+  const free = day && !day.closed ? freeOf(day) : [];
+  const keepF = $("b_from").value, keepT = $("b_to").value;
+  const opts = free.map((s) => `<option>${s.t}</option>`).join("");
   $("b_from").innerHTML = opts;
   $("b_to").innerHTML = opts;
+  if (free.some((s) => s.t === keepF)) $("b_from").value = keepF;
+  if (free.some((s) => s.t === keepT)) $("b_to").value = keepT;
+  $("bcalDay").textContent = day ? `– ${pretty(day.date, { weekday: "long", day: "numeric", month: "numeric" })}, ${day.doctor}` : "";
+  $("bTimes").hidden = !free.length;
+  $("blockForm").querySelector("button.btn").hidden = !free.length;
+  $("bInfo").innerHTML = !day ? '<p class="help" style="margin-bottom:12px">Nejdřív vyberte den v kalendáři.</p>'
+    : day.closed ? `<div class="nofree">V tento den se neordinuje (${esc(day.closed)}).</div>`
+    : !free.length ? '<div class="nofree"><b>Není co blokovat.</b> Všechny časy v tento den jsou už obsazené nebo zablokované.</div>' : "";
 }
-
-$("b_date").addEventListener("change", fillBlock);
 $("prev").onclick = () => { from = addDays(from, -14); load(); };
 $("next").onclick = () => { from = addDays(from, 14); load(); };
 $("now").onclick = () => { from = pragueToday(); load(); };
@@ -470,6 +487,7 @@ $("noticeForm").addEventListener("submit", async (e) => {
 $("blockForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   try {
+    if (!$("b_date").value) throw new Error("Vyberte v kalendáři den.");
     const r = await api("block", { date: $("b_date").value, from: $("b_from").value, to: $("b_to").value });
     note("bMsg", true, `Zablokováno časů: ${r.blocked}.` + (r.skipped ? ` ${r.skipped} už bylo obsazeno pacienty – ty zůstávají.` : ""));
     await load();
