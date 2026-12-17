@@ -17,6 +17,7 @@ export const BLOCKS = [
 
 export const SLOT_MIN = Number(process.env.SLOT_MINUTES) || 15; // stejně jako ve starém systému ordinace
 export const HORIZON_DAYS = Number(process.env.BOOKING_DAYS_AHEAD) || 42;
+export const ADMIN_DAYS = 366; // ordinace zapisuje až rok dopředu
 export const LEAD_MIN = 60; // online nejpozději hodinu před termínem
 
 const min = (t) => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
@@ -37,11 +38,11 @@ export function slotsFor(date) {
 export const startTs = (date, time) => toTs(date, min(time));
 export const endTs = (date, time) => toTs(date, min(time) + SLOT_MIN);
 
-// dny, na které se dá online objednat (od dneška po horizont)
-export function bookableDates() {
+// dny, na které se dá online objednat (od dneška po horizont); administrace si bere delší rozsah
+export function bookableDates(days = HORIZON_DAYS) {
   const t = today();
   const out = [];
-  for (let i = 0; i <= HORIZON_DAYS; i++) {
+  for (let i = 0; i <= days; i++) {
     const d = addDays(t, i);
     if (blockFor(d)) out.push(d);
   }

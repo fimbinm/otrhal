@@ -1,8 +1,10 @@
 // Administrace pro ordinaci: přihlášení heslem (ADMIN_PASSWORD), přehled, ruční zápis, zrušení, aktuality, blokování časů.
-import { route, body, fail, clean, email, phone, ip, limit, baseUrl, sign, verify, same, cookies, setCookie } from "./_lib/http.js";
+import { route, body, fail, clean, cleanText, email, phone, ip, limit, baseUrl, sign, verify, same, cookies, setCookie } from "./_lib/http.js";
 import { create, cancel, setNote, listRange, notices, addNotice, removeNotice, pruneNotices, blockTimes, unblockTime, availability } from "./_lib/bookings.js";
 import { clinicEmail } from "./_lib/mail.js";
 import { gcalStatus } from "./_lib/gcal.js";
+import { ADMIN_DAYS } from "./_lib/schedule.js";
+import { items, addItem, updateItem, removeItem, openCount } from "./_lib/lists.js";
 import { today, addDays, isDate } from "./_lib/time.js";
 
 const COOKIE = "ortohal_admin";
@@ -34,7 +36,7 @@ export default route({
     const from = isDate(req.query.from) ? req.query.from : today();
     const to = isDate(req.query.to) ? req.query.to : addDays(from, 13);
     await pruneNotices();
-    const [list, news, days] = await Promise.all([listRange(from, to), notices(), availability()]);
+    const [list, news, days, rxOpen, moneyOpen] = await Promise.all([listRange(from, to), notices(), availability(ADMIN_DAYS), openCount("rx"), openCount("money")]);
     return {
       from, to,
       bookings: list,
@@ -44,6 +46,7 @@ export default route({
       feedUrl: `${baseUrl(req)}/api/booking?a=feed&k=${await sign("feed")}`,
       mailReady: Boolean(process.env.RESEND_API_KEY),
       gcal: gcalStatus(),
+      open: { rx: rxOpen, money: moneyOpen },
     };
   },
 
@@ -67,6 +70,38 @@ export default route({
     await requireAdmin(req);
     const b = body(req);
     await setNote(clean(b.id, 40), clean(b.note, 300));
+    return { ok: true };
+  },
+
+  // záložky eRecepty a Lístky na peníze
+  "GET list": async (req) => {
+    await requireAdmin(req);
+    return { items: await items(clean(req.query.list, 10)) };
+  },
+
+  "POST money": async (req) => {
+    await requireAdmin(req);
+    const b = body(req);
+    const name = clean(b.name, 80);
+    if (name.length < 3) fail(400, "Vyplňte jméno pacienta.");
+    await addItem("money", { name, phone: b.phone ? phone(b.phone) : "", note: cleanText(b.note, 500) });
+    return { ok: true };
+  },
+
+  "POST item": async (req) => {
+    await requireAdmin(req);
+    const b = body(req);
+    const patch = {};
+    if ("done" in b) patch.done = b.done;
+    if ("note" in b) patch.note = cleanText(b.note, 500);
+    await updateItem(clean(b.list, 10), clean(b.id, 40), patch);
+    return { ok: true };
+  },
+
+  "POST item-remove": async (req) => {
+    await requireAdmin(req);
+    const b = body(req);
+    await removeItem(clean(b.list, 10), clean(b.id, 40));
     return { ok: true };
   },
 

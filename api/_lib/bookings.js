@@ -60,8 +60,8 @@ export async function pruneNotices() {
   if (old.length) await redis("HDEL", "notices", ...old);
 }
 
-export async function availability() {
-  const dates = bookableDates();
+export async function availability(days) {
+  const dates = bookableDates(days);
   const [occ, closed, taken, blocked] = await Promise.all([
     occurrences(),
     closures(),

@@ -50,7 +50,37 @@
   small.help{display:block; color:var(--ink-soft); font-size:13.5px; line-height:1.45}
   .card .field{margin-bottom:12px}
   .card .field input,.card .field select,.card .field textarea{min-height:42px; padding:8px 10px; font-size:15px}
-  @media print{.bar,.side,.nav-days,.x,.warn{display:none !important} .grid{display:block; padding:0} .card{border:0; padding:0} body{background:#fff}}
+  .tabs{background:#fff; border-bottom:1px solid var(--line)}
+  .tabs .wrap{display:flex; gap:4px; overflow-x:auto}
+  .tabs button{background:none; border:0; border-bottom:3px solid transparent; padding:14px 16px; font:500 15px/1 var(--head); color:var(--ink-soft); cursor:pointer; white-space:nowrap}
+  .tabs button.on{color:var(--blue-ink); border-color:var(--blue)}
+  .badge{display:inline-block; min-width:20px; padding:3px 6px; margin-left:6px; border-radius:10px; background:var(--red); color:#fff; font-size:12px; line-height:1; text-align:center}
+  .badge:empty{display:none}
+  .panel{padding:28px 0 80px; max-width:980px}
+  .cal-h{display:flex; justify-content:space-between; align-items:center; margin-bottom:8px}
+  .cal-h b{font:500 16px/1 var(--head); text-transform:capitalize}
+  .cal-h button{background:none; border:1px solid var(--line-strong); border-radius:var(--r); width:36px; height:32px; cursor:pointer; font-size:16px}
+  .cal-h button:disabled{opacity:.3; cursor:default}
+  .cal{display:grid; grid-template-columns:repeat(7,1fr); gap:3px; margin-bottom:12px}
+  .cal .wd{font-size:11.5px; text-align:center; color:var(--ink-soft); padding:2px 0}
+  .cal button{border:1px solid var(--line); background:#fff; border-radius:var(--r); padding:5px 0 4px; min-height:44px; font:500 15px/1.1 var(--head); color:var(--ink-soft); cursor:default}
+  .cal button small{display:block; font:400 10.5px/1.2 var(--body); margin-top:2px}
+  .cal button.ok{border-color:var(--blue); color:var(--blue-ink); background:var(--blue-pale); cursor:pointer}
+  .cal button.full{background:#F3F4F7; color:#9AA1AF; cursor:pointer}
+  .cal button.shut{background:var(--red-pale); color:#B05256; cursor:pointer}
+  .cal button.sel{background:var(--blue); color:#fff; border-color:var(--blue)}
+  .cal button.sel small{color:#fff}
+  .cal button.empty{border:0; background:none}
+  .cal button.today{box-shadow:inset 0 0 0 2px var(--red)}
+  .times{display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px}
+  .times button{border:1px solid var(--blue); background:#fff; color:var(--blue-ink); border-radius:var(--r); padding:8px 10px; font:500 15px/1 var(--head); cursor:pointer}
+  .times button.sel{background:var(--blue); color:#fff}
+  .nofree{background:#F3F4F7; border-left:3px solid #9AA1AF; padding:10px 12px; font-size:14.5px; margin-bottom:12px}
+  .itbl td{vertical-align:top}
+  .itbl tr.done td{opacity:.5}
+  .itbl tr.done td:first-child,.itbl tr.done td:last-child{opacity:1}
+  .itbl input[type=checkbox]{width:22px; height:22px; cursor:pointer}
+  @media print{.tabs,.bar,.side,.nav-days,.x,.warn{display:none !important} .grid{display:block; padding:0} .card{border:0; padding:0} body{background:#fff}}
 </style>
 </head>
 <body>
@@ -62,6 +92,41 @@
   <div class="field"><label for="pw">Heslo</label><input type="password" id="pw" autocomplete="current-password" required></div>
   <button class="btn btn-blue" style="width:100%">Přihlásit</button>
 </form>
+
+<nav class="tabs" id="tabs" hidden><div class="wrap">
+  <button data-tab="app" class="on">Rezervace</button>
+  <button data-tab="rxPanel">eRecepty <span class="badge" id="rxBadge"></span></button>
+  <button data-tab="moneyPanel">Lístky na peníze <span class="badge" id="moneyBadge"></span></button>
+</div></nav>
+
+<div class="wrap panel" id="rxPanel" hidden>
+  <div class="card">
+    <h2>Žádosti o eRecept</h2>
+    <small class="help">Sem přichází žádosti z formuláře na webu (zároveň chodí e-mailem). Po vyřízení zaškrtněte <b>Vyřízeno</b> – žádost se přesune dolů. Vyřízené se po 60 dnech samy smažou.</small>
+    <div id="rxList" style="margin-top:14px"></div>
+  </div>
+</div>
+
+<div class="wrap panel" id="moneyPanel" hidden>
+  <div class="card">
+    <h2>Zapsat lístek na peníze</h2>
+    <div class="msg" id="mMsg" hidden></div>
+    <form id="moneyForm">
+      <div class="row2">
+        <div class="field"><label for="m_name">Jméno a příjmení</label><input id="m_name" required maxlength="80"></div>
+        <div class="field"><label for="m_phone">Telefon</label><input id="m_phone" type="tel"></div>
+      </div>
+      <div class="field"><label for="m_note">Poznámka</label><textarea id="m_note" rows="2" maxlength="500" style="width:100%; resize:vertical"></textarea></div>
+      <button class="btn btn-blue">Zapsat</button>
+    </form>
+  </div>
+  <div class="card">
+    <h2>Lístky na peníze</h2>
+    <small class="help">Nahoře jsou nevyřízené (nejstarší první). Po odeslání lékařem zaškrtněte <b>Hotovo</b>. Hotové se po 60 dnech samy smažou.</small>
+    <div class="nav-days" style="margin:12px 0 0"><button class="btn btn-line" onclick="print()">Tisk seznamu</button></div>
+    <div id="moneyList"></div>
+  </div>
+</div>
 
 <div class="wrap grid" id="app" hidden>
   <div>
@@ -84,10 +149,12 @@
       <small class="help" style="margin-bottom:12px">Pro objednání po telefonu – termín se zablokuje i na webu.</small>
       <div class="msg" id="aMsg" hidden></div>
       <form id="addForm">
-        <div class="row2">
-          <div class="field"><label for="a_date">Den</label><select id="a_date" name="date" required></select></div>
-          <div class="field"><label for="a_time">Čas</label><select id="a_time" name="time" required></select></div>
+        <input type="hidden" id="a_date" name="date"><input type="hidden" id="a_time" name="time">
+        <div class="field"><label>Den</label>
+          <div class="cal-h"><button type="button" id="calPrev" aria-label="Předchozí měsíc">‹</button><b id="calMonth"></b><button type="button" id="calNext" aria-label="Další měsíc">›</button></div>
+          <div class="cal" id="cal"></div>
         </div>
+        <div class="field"><label>Čas <span id="calDay" style="text-transform:none;letter-spacing:0;color:var(--ink-soft)"></span></label><div id="times"></div></div>
         <div class="field"><label for="a_name">Jméno a příjmení</label><input id="a_name" name="name" required></div>
         <div class="row2">
           <div class="field"><label for="a_phone">Telefon</label><input id="a_phone" name="phone" type="tel"></div>
@@ -166,11 +233,24 @@ async function api(a, body, q = "") {
   return j;
 }
 
-function showLogin() { $("app").hidden = true; $("logout").hidden = true; $("login").hidden = false; $("pw").focus(); }
+let tab = "app";
+const PANELS = ["app", "rxPanel", "moneyPanel"];
+function showLogin() { PANELS.forEach((p) => ($(p).hidden = true)); $("tabs").hidden = true; $("logout").hidden = true; $("login").hidden = false; $("pw").focus(); }
+function showTab(t) {
+  tab = t;
+  PANELS.forEach((p) => ($(p).hidden = p !== t));
+  document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === t));
+  if (t === "rxPanel") loadList("rx");
+  if (t === "moneyPanel") loadList("money");
+}
+document.querySelectorAll("#tabs button").forEach((b) => (b.onclick = () => showTab(b.dataset.tab)));
+function badges(open) { $("rxBadge").textContent = open.rx || ""; $("moneyBadge").textContent = open.money || ""; }
 
 async function load() {
   data = await api("overview", null, `&from=${from}&to=${addDays(from, 13)}`);
-  $("login").hidden = true; $("app").hidden = false; $("logout").hidden = false;
+  $("login").hidden = true; $("tabs").hidden = false; $("logout").hidden = false;
+  if (tab === "app") $("app").hidden = false;
+  badges(data.open || {});
   render();
 }
 
@@ -220,17 +300,107 @@ function render() {
   if (keepB && [...$("b_date").options].some((o) => o.value === keepB)) $("b_date").value = keepB;
   fillBlock();
 
-  const keep = $("a_date").value;
-  $("a_date").innerHTML = d.days.filter((x) => !x.closed).map((x) => `<option value="${x.date}">${esc(pretty(x.date, { weekday: "short", day: "numeric", month: "numeric" }))}</option>`).join("");
-  if (keep && [...$("a_date").options].some((o) => o.value === keep)) $("a_date").value = keep;
-  fillTimes();
+  if (!data.days.some((x) => x.date === $("a_date").value)) { $("a_date").value = ""; $("a_time").value = ""; }
+  drawCal();
 }
 
-function fillTimes() {
-  const day = data.days.find((x) => x.date === $("a_date").value);
-  // v administraci jdou zapsat i časy, které jsou na webu už „pozdě“, jen ne obsazené
-  $("a_time").innerHTML = day ? day.slots.filter((s) => !s.busy).map((s) => `<option>${s.t}</option>`).join("") : "";
+// kalendář pro zápis pacienta (až rok dopředu)
+let calMonth = pragueToday().slice(0, 7);
+const monthAdd = (m, n) => { const [y, mo] = m.split("-").map(Number); const d = new Date(Date.UTC(y, mo - 1 + n, 1)); return d.toISOString().slice(0, 7); };
+const freeOf = (day) => day.slots.filter((s) => !s.busy); // v administraci jdou zapsat i časy, které jsou na webu už „pozdě“
+function drawCal() {
+  const days = Object.fromEntries(data.days.map((x) => [x.date, x]));
+  const first = pragueToday().slice(0, 7), last = data.days.length ? data.days[data.days.length - 1].date.slice(0, 7) : first;
+  if (calMonth < first) calMonth = first;
+  if (calMonth > last) calMonth = last;
+  $("calPrev").disabled = calMonth <= first;
+  $("calNext").disabled = calMonth >= last;
+  $("calMonth").textContent = new Date(calMonth + "-15T12:00:00").toLocaleDateString("cs-CZ", { month: "long", year: "numeric" });
+  const start = calMonth + "-01";
+  const lead = (new Date(start + "T12:00:00Z").getUTCDay() + 6) % 7;
+  const cells = ["Po", "Út", "St", "Čt", "Pá", "So", "Ne"].map((w) => `<div class="wd">${w}</div>`);
+  for (let i = 0; i < lead; i++) cells.push('<button type="button" class="empty" disabled></button>');
+  for (let d = start; d.slice(0, 7) === calMonth; d = addDays(d, 1)) {
+    const day = days[d];
+    const n = Number(d.slice(8));
+    const sel = d === $("a_date").value ? " sel" : "";
+    const now = d === pragueToday() ? " today" : "";
+    if (!day) { cells.push(`<button type="button" class="${now.trim()}" disabled>${n}</button>`); continue; }
+    const free = freeOf(day).length;
+    const cls = day.closed ? "shut" : free ? "ok" : "full";
+    const lbl = day.closed ? "zavřeno" : free ? `${free} volno` : "plno";
+    cells.push(`<button type="button" class="${cls}${sel}${now}" data-day="${d}" title="${esc(day.doctor)}">${n}<small>${lbl}</small></button>`);
+  }
+  $("cal").innerHTML = cells.join("");
+  drawTimes();
 }
+function drawTimes() {
+  const date = $("a_date").value;
+  const day = data.days.find((x) => x.date === date);
+  if (!day) { $("calDay").textContent = ""; $("times").innerHTML = '<p class="help">Nejdřív vyberte den v kalendáři (modré dny mají volno).</p>'; return; }
+  $("calDay").textContent = `– ${pretty(date, { weekday: "long", day: "numeric", month: "numeric" })}, ${day.doctor}`;
+  if (day.closed) { $("times").innerHTML = `<div class="nofree">V tento den se neordinuje (${esc(day.closed)}).</div>`; return; }
+  const free = freeOf(day);
+  if (!free.length) { $("times").innerHTML = '<div class="nofree"><b>Žádný volný termín.</b> Tento den je už plně obsazený – vyberte prosím jiný den.</div>'; return; }
+  $("times").innerHTML = `<div class="times">${free.map((s) => `<button type="button" data-time="${s.t}" class="${s.t === $("a_time").value ? "sel" : ""}">${s.t}</button>`).join("")}</div>`;
+}
+$("calPrev").onclick = () => { calMonth = monthAdd(calMonth, -1); drawCal(); };
+$("calNext").onclick = () => { calMonth = monthAdd(calMonth, 1); drawCal(); };
+$("cal").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-day]");
+  if (!b) return;
+  if (b.dataset.day !== $("a_date").value) $("a_time").value = "";
+  $("a_date").value = b.dataset.day;
+  drawCal();
+});
+$("times").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-time]");
+  if (!b) return;
+  $("a_time").value = b.dataset.time;
+  drawTimes();
+});
+
+// záložky eRecepty a Lístky na peníze
+const when = (s) => new Date(s).toLocaleString("cs-CZ", { day: "numeric", month: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit" });
+const LABEL = { rx: "Vyřízeno", money: "Hotovo" };
+async function loadList(list) {
+  const out = $(list === "rx" ? "rxList" : "moneyList");
+  try {
+    const { items } = await api("list", null, `&list=${list}`);
+    const open = items.filter((x) => !x.done).length;
+    badges({ ...(data?.open || {}), [list]: open });
+    if (data) data.open = { ...(data.open || {}), [list]: open };
+    if (!items.length) { out.innerHTML = `<p class="empty">${list === "rx" ? "Žádné žádosti o eRecept." : "Zatím žádné lístky."}</p>`; return; }
+    const tel = (p) => p ? `<a href="tel:${esc(p)}">${esc(phone(p))}</a>` : "";
+    const head = list === "rx"
+      ? "<tr><th></th><th>Přišlo</th><th>Pacient</th><th>Lék a dávkování</th><th></th></tr>"
+      : "<tr><th></th><th>Zapsáno</th><th>Pacient</th><th>Poznámka</th><th></th></tr>";
+    out.innerHTML = `<table class="itbl"><thead style="text-align:left;font-size:13px;color:var(--ink-soft)">${head}</thead>${items.map((x) => `<tr class="${x.done ? "done" : ""}">
+      <td style="width:90px"><label style="display:flex;gap:6px;align-items:center;font-size:13px;cursor:pointer"><input type="checkbox" data-done="${list}|${esc(x.id)}" ${x.done ? "checked" : ""}> ${LABEL[list]}</label>${x.done ? `<div class="sub">${esc(when(x.doneAt))}</div>` : ""}</td>
+      <td class="sub" style="white-space:nowrap">${esc(when(x.createdAt))}</td>
+      <td><b>${esc(x.name)}</b>${list === "rx" ? `<div class="sub">nar. ${esc(x.birth.split("-").reverse().join(". "))}</div>` : ""}<div class="sub">${[tel(x.phone), x.email && esc(x.email)].filter(Boolean).join(" · ")}</div></td>
+      <td>${list === "rx" ? `<b>${esc(x.drug)}</b>${x.doctor ? `<div class="sub">${esc(x.doctor)}</div>` : ""}${x.note ? `<div class="note">${esc(x.note)}</div>` : ""}` : (x.note ? `<div class="note" style="margin:0">${esc(x.note)}</div>` : "")}</td>
+      <td style="text-align:right;white-space:nowrap">${list === "money" ? `<button class="x" data-inote="${esc(x.id)}" data-text="${esc(x.note || "")}" style="color:var(--blue)">Poznámka</button> ` : ""}<button class="x" data-iremove="${list}|${esc(x.id)}">Smazat</button></td></tr>`).join("")}</table>`;
+  } catch (x) { out.innerHTML = `<div class="msg err">${esc(x.message)}</div>`; }
+}
+document.addEventListener("change", async (e) => {
+  const c = e.target.closest("[data-done]");
+  if (!c) return;
+  const [list, id] = c.dataset.done.split("|");
+  c.disabled = true;
+  try { await api("item", { list, id, done: c.checked }); } catch (x) { alert(x.message); }
+  loadList(list);
+});
+$("moneyForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  try {
+    await api("money", { name: $("m_name").value, phone: $("m_phone").value, note: $("m_note").value });
+    e.target.reset();
+    note("mMsg", true, "Zapsáno.");
+    $("m_name").focus();
+    loadList("money");
+  } catch (x) { note("mMsg", false, x.message); }
+});
 
 function fillBlock() {
   const day = data.days.find((x) => x.date === $("b_date").value);
@@ -239,7 +409,6 @@ function fillBlock() {
   $("b_to").innerHTML = opts;
 }
 
-$("a_date").addEventListener("change", fillTimes);
 $("b_date").addEventListener("change", fillBlock);
 $("prev").onclick = () => { from = addDays(from, -14); load(); };
 $("next").onclick = () => { from = addDays(from, 14); load(); };
@@ -268,6 +437,17 @@ document.addEventListener("click", async (e) => {
     if (text === null) return;
     pn.disabled = true;
     try { await api("note", { id: pn.dataset.note, note: text }); await load(); } catch (x) { alert(x.message); pn.disabled = false; }
+  }
+  const ir = e.target.closest("[data-iremove]");
+  if (ir && confirm("Opravdu smazat tento záznam? Nejde to vrátit.")) {
+    const [list, id] = ir.dataset.iremove.split("|");
+    try { await api("item-remove", { list, id }); } catch (x) { alert(x.message); }
+    loadList(list);
+  }
+  const inn = e.target.closest("[data-inote]");
+  if (inn) {
+    const text = prompt("Poznámka (prázdné = smazat):", inn.dataset.text);
+    if (text !== null) { try { await api("item", { list: "money", id: inn.dataset.inote, note: text }); } catch (x) { alert(x.message); } loadList("money"); }
   }
   const n = e.target.closest("[data-notice]");
   if (n && confirm("Smazat tuto aktualitu z webu?")) { await api("notice-remove", { id: n.dataset.notice }); await load(); }
@@ -327,10 +507,12 @@ $("addForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   const m = $("aMsg");
   try {
+    if (!$("a_date").value) throw new Error("Vyberte v kalendáři den.");
+    if (!$("a_time").value) throw new Error("Vyberte čas.");
     await api("add", Object.fromEntries(new FormData(e.target)));
     const keepDate = $("a_date").value;
     e.target.reset();
-    $("a_date").value = keepDate;
+    $("a_date").value = keepDate; $("a_time").value = "";
     m.className = "msg ok"; m.textContent = "Zapsáno.";
     await load();
   } catch (x) { m.className = "msg err"; m.textContent = x.message; }

@@ -4,6 +4,7 @@ import { send, rows, esc, clinicEmail } from "./_lib/mail.js";
 
 import { DOCTORS } from "./_lib/schedule.js";
 import { isDate, today } from "./_lib/time.js";
+import { addItem } from "./_lib/lists.js";
 
 // eRecepty a zprávy mohou chodit jinam než rezervace (FORMS_EMAIL), jinak na e-mail ordinace
 const formsEmail = () => (process.env.FORMS_EMAIL || "").trim() || clinicEmail();
@@ -50,7 +51,10 @@ ${rows([["Jméno", esc(name)], ["E-mail", esc(mail)], ["Telefon", esc(tel)]])}
     const drug = clean(b.drug, 200);
     if (drug.length < 3) fail(400, "Napište prosím název léku a dávkování.");
     const doctor = DOCTORS[b.doctor] || "";
-    return deliver({
+    const note = cleanText(b.note, 1000);
+    // žádost se uloží i do administrace (záložka eRecepty), kde ji sestra odškrtne jako vyřízenou
+    await addItem("rx", { name, birth, phone: tel, email: mail, drug, doctor, note });
+    const sent = await send({
       to: formsEmail(),
       replyTo: mail || undefined,
       subject: `Žádost o eRecept: ${name}`,
@@ -62,9 +66,11 @@ ${rows([
   ["E-mail", esc(mail)],
   ["Lék a dávkování", `<strong>${esc(drug)}</strong>`],
   ["Ošetřující lékař", esc(doctor)],
-  ["Poznámka", esc(cleanText(b.note, 1000))],
+  ["Poznámka", esc(note)],
 ])}
-<p style="color:#6b7588;font-size:13px">eRecept se pacientovi posílá SMS na uvedené číslo.</p>`,
+<p style="color:#6b7588;font-size:13px">eRecept se pacientovi posílá SMS na uvedené číslo. Žádost je i v administraci webu na záložce eRecepty – po vyřízení ji tam odškrtněte.</p>`,
     });
+    if (!sent) console.error("erecept: e-mail se nepodařilo odeslat, žádost je uložená v administraci");
+    return { ok: true };
   },
 });
