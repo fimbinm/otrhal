@@ -125,7 +125,7 @@
               <div class="field"><label for="f_email">E-mail</label><input id="f_email" name="email" type="email" autocomplete="email" required><div class="hint">Pošleme sem potvrzení a odkaz na zrušení.</div></div>
             </div>
             <div class="hp" aria-hidden="true"><input name="website" tabindex="-1" autocomplete="off"></div>
-            <label class="check"><input type="checkbox" name="consent" required> <span>Souhlasím se <a href="/ochrana-osobnich-udaju" target="_blank">zpracováním osobních údajů</a> pro účely objednání a beru na vědomí pravidla objednávání (objednaní mají přednost; při zpoždění rezervace propadá; akutní stavy jsou ošetřeny přednostně).</span></label>
+            <label class="check"><input type="checkbox" name="consent" required> <span>Beru na vědomí <a href="/ochrana-osobnich-udaju" target="_blank">informace o zpracování osobních údajů</a> a pravidla objednávání (objednaní mají přednost; při zpoždění rezervace propadá; akutní stavy jsou ošetřeny přednostně).</span></label>
             <button class="btn btn-red" type="submit" id="submitBtn" style="width:100%">Závazně objednat</button>
           </form>
         </div>
@@ -258,7 +258,7 @@ $("bookForm").addEventListener("submit", async (e) => {
   if (!S.day || !S.time) return err("Vyberte prosím den a čas.");
   if (!f.checkValidity()) {
     const bad = f.querySelector(":invalid");
-    err(bad.type === "checkbox" ? "Potvrďte prosím souhlas se zpracováním údajů." : `Vyplňte prosím: ${bad.labels[0] ? bad.labels[0].textContent.trim() : "povinná pole"}.`);
+    err(bad.type === "checkbox" ? "Potvrďte prosím, že jste se seznámili s informacemi o zpracování údajů." : `Vyplňte prosím: ${bad.labels[0] ? bad.labels[0].textContent.trim() : "povinná pole"}.`);
     bad.focus();
     return;
   }

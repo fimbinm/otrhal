@@ -62,7 +62,7 @@ window.ORTOHAL = (function () {
       if (!f.checkValidity()) {
         const bad = f.querySelector(":invalid");
         msg.className = "msg err";
-        msg.textContent = bad && bad.type === "checkbox" ? "Potvrďte prosím souhlas se zpracováním údajů." : "Vyplňte prosím povinná pole.";
+        msg.textContent = bad && bad.type === "checkbox" ? "Potvrďte prosím, že jste se seznámili s informacemi o zpracování údajů." : "Vyplňte prosím povinná pole.";
         msg.hidden = false;
         bad && bad.focus();
         return;
