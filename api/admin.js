@@ -20,7 +20,7 @@ export default route({
     await limit(`login:${ip(req)}`, 10, 900);
     const pass = process.env.ADMIN_PASSWORD;
     if (!pass) fail(503, "Administrace zatím nemá nastavené heslo (ADMIN_PASSWORD).");
-    if (!same(body(req).password, pass)) fail(401, "Nesprávné heslo.");
+    if (!same(String(body(req).password || "").trim(), pass.trim())) fail(401, "Nesprávné heslo.");
     const exp = String(Date.now() + DAYS * 86400000);
     setCookie(res, COOKIE, `${exp}.${await sign(`admin:${exp}`)}`, DAYS * 86400);
     return { ok: true };
