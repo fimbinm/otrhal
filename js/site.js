@@ -35,7 +35,7 @@ window.ORTOHAL = (function () {
     const bar = document.getElementById("notice");
     if (!bar || !list.length) return;
     bar.querySelector(".wrap").innerHTML = list.slice(0, 4).map((n) =>
-      `<p class="${n.closed ? "closed" : ""}"><span class="when">${escapeHtml(range(n))}</span><strong>${escapeHtml(n.text)}</strong></p>`).join("");
+      `<p class="${n.closed ? "closed" : ""}"><span class="ico" aria-hidden="true">!</span><span class="when">${escapeHtml(range(n))}</span><strong>${escapeHtml(n.text)}</strong></p>`).join("");
     bar.hidden = false;
   });
 
